@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Notebook</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f3ee;
+    --surface: #fdfcf9;
+    --border: #e0ddd6;
+    --text: #1a1916;
+    --muted: #7a7670;
+    --accent: #2d4a3e;
+    --accent-light: #e8f0ec;
+    --danger: #8b2e2e;
+    --bookmark: #b5580f;
+    --bookmark-light: #fdf0e6;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    font-weight: 300;
+  }
+
+  /* AUTH */
+  #auth-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  .auth-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2.5rem;
+    width: 100%;
+    max-width: 380px;
+  }
+
+  .auth-box h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    font-weight: 400;
+    margin-bottom: 4px;
+    color: var(--text);
+  }
+
+  .auth-box p.sub {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+
+  .field {
+    margin-bottom: 14px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .field input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .field input:focus { border-color: var(--accent); }
+
+  .btn {
+    width: 100%;
+    padding: 11px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    margin-top: 4px;
+  }
+
+  .btn:hover { opacity: 0.88; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .auth-switch {
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 16px;
+  }
+
+  .auth-switch span {
+    color: var(--accent);
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  .error-msg {
+    font-size: 12px;
+    color: var(--danger);
+    margin-top: 10px;
+    text-align: center;
+  }
+
+  /* TOPBAR */
+  #app-screen { display: none; min-height: 100vh; flex-direction: column; }
+
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .topbar-brand {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--text);
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .user-chip {
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+  }
+
+  .logout-btn {
+    font-size: 12px;
+    color: var(--muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    padding: 4px 8px;
+  }
+
+  .logout-btn:hover { color: var(--danger); }
+
+  /* MAIN */
+  .main {
+    flex: 1;
+    padding: 2rem;
+    max-width: 960px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  /* TOOLBAR */
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+    align-items: center;
+  }
+
+  .search-input {
+    flex: 1;
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+  }
+
+  .search-input:focus { border-color: var(--accent); }
+
+  .filter-btn {
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .filter-btn.active {
+    background: var(--bookmark-light);
+    border-color: var(--bookmark);
+    color: var(--bookmark);
+  }
+
+  .new-btn {
+    padding: 9px 18px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.15s;
+  }
+
+  .new-btn:hover { opacity: 0.88; }
+
+  /* NOTES GRID */
+  .notes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+  }
+
+  .note-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.1s;
+    position: relative;
+  }
+
+  .note-card:hover { border-color: #c5c2ba; transform: translateY(-1px); }
+
+  .note-card-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 7px;
+    line-height: 1.4;
+  }
+
+  .note-card-content {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 12px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .note-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .note-date { font-size: 11px; color: #b0ada6; }
+
+  .bookmark-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--bookmark);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--muted);
+  }
+
+  .empty-state p:first-child { font-size: 15px; margin-bottom: 6px; }
+  .empty-state p:last-child { font-size: 13px; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(26,25,22,0.4);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    width: 100%;
+    max-width: 480px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .modal-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    font-weight: 400;
+  }
+
+  .close-btn {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    color: var(--muted);
+    line-height: 1;
+  }
+
+  .modal textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    background: var(--bg);
+    color: var(--text);
+    resize: vertical;
+    min-height: 100px;
+    outline: none;
+  }
+
+  .modal textarea:focus { border-color: var(--accent); }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 14px 0;
+  }
+
+  .checkbox-row input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--bookmark); }
+  .checkbox-row label { font-size: 13px; color: var(--muted); cursor: pointer; }
+
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 16px;
+  }
+
+  .btn-ghost {
+    padding: 9px 16px;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .btn-save {
+    padding: 9px 20px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .btn-delete {
+    padding: 9px 16px;
+    background: none;
+    border: 1px solid #e0c4c4;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--danger);
+    cursor: pointer;
+    margin-right: auto;
+  }
+
+  .loading { text-align: center; padding: 3rem; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <h1 id="auth-title">Welcome back</h1>
+    <p class="sub" id="auth-sub">Sign in to your notebook</p>
+    <div id="register-field" class="field" style="display:none">
+      <label>Email</label>
+      <input type="email" id="reg-email" placeholder="you@email.com" />
+    </div>
+    <div class="field">
+      <label id="login-email-label">Email</label>
+      <input type="email" id="login-email" placeholder="you@email.com" />
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="login-password" placeholder="••••••••" />
+    </div>
+    <button class="btn" id="auth-btn">Sign in</button>
+    <p class="error-msg" id="auth-error"></p>
+    <p class="auth-switch" id="auth-switch">No account? <span id="switch-link">Create one</span></p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app-screen">
+  <div class="topbar">
+    <span class="topbar-brand">Digital notebook</span>
+    <div class="topbar-right">
+      <span class="user-chip" id="user-email-display"></span>
+      <button class="logout-btn" onclick="logout()">Sign out</button>
+    </div>
+  </div>
+  <div class="main">
+    <div class="toolbar">
+      <input class="search-input" id="search-input" type="text" placeholder="Search notes..." oninput="fetchNotes()" />
+      <button class="filter-btn" id="bookmark-filter" onclick="toggleBookmarkFilter()">Bookmarked</button>
+      <button class="new-btn" onclick="openModal()">+ New note</button>
+    </div>
+    <div id="notes-container"></div>
+  </div>
+</div>
+
+<!-- NOTE MODAL -->
+<div class="modal-overlay" id="note-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-title">New note</span>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+    <div class="field">
+      <label>Title</label>
+      <input type="text" id="note-title-input" placeholder="What's this note about?" />
+    </div>
+    <div class="field">
+      <label>Content</label>
+      <textarea id="note-content-input" placeholder="Start writing..."></textarea>
+    </div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="note-bookmark-input" />
+      <label for="note-bookmark-input">Bookmark this note</label>
+    </div>
+    <p class="error-msg" id="modal-error"></p>
+    <div class="modal-actions">
+      <button class="btn-delete" id="delete-btn" style="display:none" onclick="deleteNote()">Delete</button>
+      <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveNote()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'https://digital-notebook-l5jz.onrender.com';
+let token = localStorage.getItem('dn_token') || '';
+let userEmail = localStorage.getItem('dn_email') || '';
+let isLogin = true;
+let editingNoteId = null;
+let bookmarkOnly = false;
+
+function setError(id, msg) { document.getElementById(id).textContent = msg; }
+function clearError(id) { document.getElementById(id).textContent = ''; }
+
+async function apiFetch(path, method = 'GET', body = null, form = false) {
+  const headers = {};
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  if (!form) headers['Content-Type'] = 'application/json';
+  const opts = { method, headers };
+  if (body) opts.body = form ? body : JSON.stringify(body);
+  const res = await fetch(API + path, opts);
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, data };
+}
+
+function showApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  const app = document.getElementById('app-screen');
+  app.style.display = 'flex';
+  document.getElementById('user-email-display').textContent = userEmail;
+  fetchNotes();
+}
+
+function logout() {
+  token = '';
+  userEmail = '';
+  localStorage.removeItem('dn_token');
+  localStorage.removeItem('dn_email');
+  document.getElementById('app-screen').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+}
+
+if (token) showApp();
+
+document.getElementById('switch-link').onclick = () => {
+  isLogin = !isLogin;
+  document.getElementById('auth-title').textContent = isLogin ? 'Welcome back' : 'Create account';
+  document.getElementById('auth-sub').textContent = isLogin ? 'Sign in to your notebook' : 'Start your notebook today';
+  document.getElementById('auth-btn').textContent = isLogin ? 'Sign in' : 'Create account';
+  document.getElementById('switch-link').textContent = isLogin ? 'Create one' : 'Sign in instead';
+  document.getElementById('auth-switch').childNodes[0].textContent = isLogin ? 'No account? ' : 'Already have one? ';
+  document.getElementById('register-field').style.display = isLogin ? 'none' : 'block';
+  clearError('auth-error');
+};
+
+document.getElementById('auth-btn').onclick = async () => {
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  clearError('auth-error');
+
+  if (!email || !password) return setError('auth-error', 'Please fill in all fields.');
+
+  if (!isLogin) {
+    const r = await apiFetch('/users/', 'POST', { email, password });
+    if (!r.ok) return setError('auth-error', r.data.detail || 'Could not create account.');
+  }
+
+  const form = new URLSearchParams();
+  form.append('username', email);
+  form.append('password', password);
+  const r = await apiFetch('/login/', 'POST', form, true);
+  if (!r.ok) return setError('auth-error', 'Invalid credentials.');
+
+  token = r.data.acess_token;
+  userEmail = email;
+  localStorage.setItem('dn_token', token);
+  localStorage.setItem('dn_email', email);
+  showApp();
+};
+
+async function fetchNotes() {
+  const search = document.getElementById('search-input').value.trim();
+  let url = '/notes/?lim=50';
+  if (search) url += '&search=' + encodeURIComponent(search);
+  if (bookmarkOnly) url += '&bookmark=true';
+
+  const container = document.getElementById('notes-container');
+  container.innerHTML = '<p class="loading">Loading...</p>';
+
+  const r = await apiFetch(url);
+  if (!r.ok) { container.innerHTML = '<p class="loading">Could not load notes.</p>'; return; }
+
+  const notes = r.data;
+  if (!notes.length) {
+    container.innerHTML = '<div class="empty-state"><p>No notes yet</p><p>Click "+ New note" to get started</p></div>';
+    return;
+  }
+
+  container.innerHTML = '<div class="notes-grid">' + notes.map(n => `
+    <div class="note-card" onclick="openModal(${JSON.stringify(n).replace(/"/g, '&quot;')})">
+      <p class="note-card-title">${escHtml(n.title)}</p>
+      <p class="note-card-content">${escHtml(n.content)}</p>
+      <div class="note-card-footer">
+        <span class="note-date">${formatDate(n.created_at)}</span>
+        ${n.bookmark ? '<span class="bookmark-dot"></span>' : ''}
+      </div>
+    </div>
+  `).join('') + '</div>';
+}
+
+function toggleBookmarkFilter() {
+  bookmarkOnly = !bookmarkOnly;
+  document.getElementById('bookmark-filter').classList.toggle('active', bookmarkOnly);
+  fetchNotes();
+}
+
+function openModal(note = null) {
+  editingNoteId = note ? note.id : null;
+  document.getElementById('modal-title').textContent = note ? 'Edit note' : 'New note';
+  document.getElementById('note-title-input').value = note ? note.title : '';
+  document.getElementById('note-content-input').value = note ? note.content : '';
+  document.getElementById('note-bookmark-input').checked = note ? note.bookmark : false;
+  document.getElementById('delete-btn').style.display = note ? 'block' : 'none';
+  clearError('modal-error');
+  document.getElementById('note-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('note-modal').classList.remove('open');
+  editingNoteId = null;
+}
+
+async function saveNote() {
+  const title = document.getElementById('note-title-input').value.trim();
+  const content = document.getElementById('note-content-input').value.trim();
+  const bookmark = document.getElementById('note-bookmark-input').checked;
+  clearError('modal-error');
+
+  if (!title || !content) return setError('modal-error', 'Title and content are required.');
+
+  const body = { title, content, bookmark };
+  let r;
+  if (editingNoteId) {
+    r = await apiFetch('/notes/' + editingNoteId, 'PUT', body);
+  } else {
+    r = await apiFetch('/notes/', 'POST', body);
+  }
+
+  if (!r.ok) return setError('modal-error', r.data.detail || 'Could not save note.');
+  closeModal();
+  fetchNotes();
+}
+
+async function deleteNote() {
+  if (!editingNoteId) return;
+  const r = await apiFetch('/notes/' + editingNoteId, 'DELETE');
+  if (!r.ok && r.status !== 204) return setError('modal-error', 'Could not delete note.');
+  closeModal();
+  fetchNotes();
+}
+
+document.getElementById('note-modal').onclick = (e) => {
+  if (e.target === document.getElementById('note-modal')) closeModal();
+};
+
+function formatDate(str) {
+  if (!str) return '';
+  const d = new Date(str);
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
